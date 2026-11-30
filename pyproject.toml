@@ -14,6 +14,7 @@ dependencies = [
     "poks>=0.9.4,<1",
     "object-deps-report>=0,<1",
     "clanguru>=0,<1",
+    "sphinx-needs-trace>=0.1,<1",
 ]
 
 [tool.poetry]

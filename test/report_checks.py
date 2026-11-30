@@ -160,4 +160,11 @@ def check_variant_report(
         elif (feature_node in diagrams[0]) != features[feature]:
             problems.append(f"{component}: the Mermaid diagram does not match {feature}={features[feature]}")
 
+    # The Traceability Report shows the findings of the schema rules and links the trace graph.
+    traceability = html_dir / "doc" / "results" / "traceability_report.html"
+    if not traceability.exists() or "rules were not checked" in traceability.read_text(encoding="utf-8"):
+        problems.append("doc/results/traceability_report.html: the traceability rules were not checked")
+    if not (html_dir / "trace_graph.html").exists():
+        problems.append("trace_graph.html: not written")
+
     assert not problems, f"Variant report of {variant}:\n" + "\n".join(problems)

@@ -30,6 +30,7 @@ doc/software_architecture/index
 doc/sw_requirements/index
 doc/components/index
 doc/results/index
+doc/results/traceability_report
 /build/**/test/Debug/reports/coverage
 ```
 ::::
@@ -43,5 +44,6 @@ doc/software_architecture/index
 doc/sw_requirements/index
 doc/components/index
 doc/results/index
+doc/results/traceability_report
 ```
 ::::
