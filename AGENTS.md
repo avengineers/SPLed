@@ -171,6 +171,21 @@ product line uses them like this:
 The traceability matrix in `doc/results/index.md` lists every requirement with its
 *is refined by* and *is fulfilled by* links, per variant.
 
+The Traceability Report in `doc/results/traceability_report.md` checks the chain, per variant. The
+rules are sphinx-needs schema rules in `conf.py` (`needs_schema_definitions`); the page is rendered
+by [sphinx-needs-trace](https://github.com/yanga-project/sphinx-needs-trace):
+
+- `test-results-required` (violation): a test spec has at least one test result.
+- `test-traces-to-spec` (violation): a test spec tests at least one spec, and only specs.
+- `impl-traces-to-spec` (violation): an implementation implements at least one spec, and only specs.
+- `spec-is-tested` (warning): a spec is tested by at least one test spec.
+- `spec-is-implemented` (warning): a spec is implemented by at least one implementation.
+
+The page shows the totals per type, every finding with its rule, and a link to the interactive
+trace graph. A spec that is tested only behind a feature the variant does not select shows up in
+that variant's report only. Findings never fail the build. To add a rule, add an entry with an `id`
+to `needs_schema_definitions`; the page names the rule by its `id`.
+
 **A design spec names the requirement it refines, next to `SWARCH_001`.** Reaching a requirement
 only through the `SWARCH_001` hub is not traceability: the hub realizes every requirement, so it
 answers "which requirement does this spec serve?" with "all of them". When the spec names the

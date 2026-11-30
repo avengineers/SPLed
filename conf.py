@@ -43,7 +43,7 @@ html_title = f"{project} {release}"
 html_logo = "doc/_figures/SPLED_logo.png"
 
 # Get default SPL extensions and their configurations
-extensions = SplSphinx.default_extensions
+extensions = [*SplSphinx.default_extensions, "sphinx_needs_trace"]
 extension_configs = SplSphinx.default_extension_configs
 
 # Apply extension-specific configurations
@@ -57,3 +57,43 @@ needs_from_toml = str(files("spl_core.report_generation").joinpath("ubproject.to
 # The document set of this run comes from CMake (SPL_PROJECT_DOCS_INCLUDE_PATTERNS and the
 # variant's components, spl-core ADR 0005), the same list ubCode reads.
 include_patterns = SplSphinx.get_default_html_context()["build_config"].get("include_patterns", [])
+
+# Traceability rules: sphinx-needs checks them in every build and writes the findings to
+# schema_violations.json, which the Traceability Report page (doc/results/traceability_report.md)
+# renders. Findings never fail the build.
+SPEC = {"local": {"properties": {"type": {"const": "spec"}}}}
+TEST = {"local": {"properties": {"type": {"const": "test"}}}}
+IMPL = {"local": {"properties": {"type": {"const": "impl"}}}}
+
+needs_schema_definitions = {
+    "schemas": [
+        {
+            # A typo in the title or a test that did not run leaves a test spec without a result.
+            "id": "test-results-required",
+            "select": {"properties": {"type": {"const": "test"}}},
+            "validate": {"local": {"properties": {"results": {"minItems": 1}}, "required": ["results"]}},
+        },
+        {
+            "id": "test-traces-to-spec",
+            "select": {"properties": {"type": {"const": "test"}}},
+            "validate": {"network": {"tests": {"items": SPEC, "contains": SPEC, "minContains": 1}}},
+        },
+        {
+            "id": "impl-traces-to-spec",
+            "select": {"properties": {"type": {"const": "impl"}}},
+            "validate": {"network": {"implements": {"items": SPEC, "contains": SPEC, "minContains": 1}}},
+        },
+        {
+            "id": "spec-is-tested",
+            "severity": "warning",
+            "select": {"properties": {"type": {"const": "spec"}}},
+            "validate": {"network_back": {"tests": {"contains": TEST, "minContains": 1}}},
+        },
+        {
+            "id": "spec-is-implemented",
+            "severity": "warning",
+            "select": {"properties": {"type": {"const": "spec"}}},
+            "validate": {"network_back": {"implements": {"contains": IMPL, "minContains": 1}}},
+        },
+    ]
+}
