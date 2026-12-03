@@ -1,0 +1,133 @@
+name: Teamscale TIA Variant Selection
+
+# Showcase of Test Impact Analysis on a product line: a PR only builds and tests the variants
+# that Teamscale's impacted tests or the path rules in .github/teamscale/tia_select.py select.
+# Nothing is uploaded to Teamscale; ci.yml and teamscale-testwise.yml still run everything.
+#
+#   pull_request into develop: select variants, build + test them, job summary + PR comment
+#   push to develop:           all variants (full run), per-variant timings = baseline for "saved"
+
+on:
+    push:
+        branches: [develop]
+    pull_request:
+        branches: [develop]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    actions: read # download the develop testwise coverage + timings artifacts
+    pull-requests: write # the PR comment
+
+env:
+    TEAMSCALE_URL: https://unamalgamative-macrobiotically-darlena.ngrok-free.dev
+    TEAMSCALE_PROJECT: spled
+    TEAMSCALE_USER: spled-tia # may only retrieve test suggestions
+    TEAMSCALE_ACCESS_KEY: ${{ secrets.TEAMSCALE_TIA_ACCESS_KEY }}
+    GH_TOKEN: ${{ github.token }}
+    OUT: build/tia
+
+jobs:
+    select-build-test:
+        name: TIA-selected variants (Linux)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+
+        steps:
+            - name: Start timer
+              run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
+            - name: Checkout Code
+              uses: actions/checkout@v6
+              with:
+                  fetch-depth: 0
+
+            - name: Provision via bootstrap scripts
+              run: |
+                  sudo ./bootstrap_ubuntu.sh
+                  ./bootstrap_python.sh
+                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+            - name: Install Dependencies
+              run: |
+                  ./build.sh --install
+                  echo "SETUP_SECONDS=$(( $(date +%s) - JOB_START ))" >> "$GITHUB_ENV"
+
+            - name: Download develop coverage and timings
+              if: github.event_name == 'pull_request'
+              continue-on-error: true # missing artifacts only make the selection more conservative
+              shell: bash
+              run: |
+                  mkdir -p "$OUT/coverage" "$OUT/baseline"
+                  latest() { gh run list --repo "$GITHUB_REPOSITORY" --workflow "$1" --branch develop --event push \
+                      --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty'; }
+                  run=$(latest teamscale-testwise.yml) && [ -n "$run" ] \
+                      && gh run download "$run" --repo "$GITHUB_REPOSITORY" -n teamscale-testwise -D "$OUT/coverage"
+                  run=$(latest teamscale-tia-selection.yml) && [ -n "$run" ] \
+                      && gh run download "$run" --repo "$GITHUB_REPOSITORY" -n tia-selection-timings -D "$OUT/baseline"
+                  ls -R "$OUT"
+
+            - name: Select variants
+              shell: bash
+              run: |
+                  # Asked only now (after ~1-2 min of setup), so Teamscale has had time to analyze the PR head.
+                  if [ "${{ github.event_name }}" = pull_request ]; then
+                      python .github/teamscale/tia_select.py select --base "origin/${{ github.base_ref }}" \
+                          --head "${{ github.event.pull_request.head.sha }}" --coverage-dir "$OUT/coverage" \
+                          --output "$OUT/selection.json"
+                  else
+                      python .github/teamscale/tia_select.py select --base HEAD --head HEAD \
+                          --all "full run on ${{ github.ref_name }}" --output "$OUT/selection.json"
+                  fi
+
+            - name: Build and test selected variants
+              shell: bash
+              run: |
+                  source build/env_setup.sh
+                  failed=0
+                  echo '{}' > "$OUT/variants.json"
+                  for v in $(jq -r '.selected[]' "$OUT/selection.json"); do
+                      echo "::group::$v"
+                      start=$(date +%s); result=passed
+                      ./build.sh --build --build-kit test --variant "$v" --target all \
+                          && ctest --test-dir "build/$v/test/Debug" --output-on-failure \
+                          || { result=failed; failed=1; echo "::error::$v failed"; }
+                      jq --arg v "$v" --arg r "$result" --argjson s $(( $(date +%s) - start )) \
+                          '.[$v] = {seconds: $s, result: $r}' "$OUT/variants.json" > "$OUT/v.tmp" && mv "$OUT/v.tmp" "$OUT/variants.json"
+                      echo "::endgroup::"
+                  done
+                  jq --argjson setup "$SETUP_SECONDS" '{setup: $setup, variants: .}' "$OUT/variants.json" > "$OUT/timings.json"
+                  cat "$OUT/timings.json"
+                  exit $failed
+
+            - name: Report
+              if: always() && hashFiles('build/tia/selection.json') != ''
+              shell: bash
+              run: |
+                  python .github/teamscale/tia_select.py report --selection "$OUT/selection.json" \
+                      --timings "$OUT/timings.json" --baseline-timings "$OUT/baseline/timings.json" \
+                      --summary "$GITHUB_STEP_SUMMARY" --comment "$OUT/comment.md"
+
+            - name: Comment on PR
+              if: always() && github.event_name == 'pull_request' && hashFiles('build/tia/comment.md') != ''
+              shell: bash
+              run: |
+                  # One comment per PR, updated on every push.
+                  pr=${{ github.event.pull_request.number }}
+                  id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --paginate \
+                      --jq '.[] | select(.body | startswith("<!-- teamscale-tia-selection -->")) | .id' | head -1)
+                  body=$(jq -Rs '{body: .}' "$OUT/comment.md")
+                  if [ -n "$id" ]; then
+                      gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --input - <<< "$body" > /dev/null
+                  else
+                      gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --input - <<< "$body" > /dev/null
+                  fi
+
+            - name: Store develop timings
+              if: github.event_name == 'push'
+              uses: actions/upload-artifact@v4
+              with:
+                  name: tia-selection-timings
+                  retention-days: 90
+                  path: build/tia/timings.json
+                  if-no-files-found: error
