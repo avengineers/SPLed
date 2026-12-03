@@ -101,6 +101,7 @@ def impacted_tests(base: str, head: str) -> list[dict]:
 def select(args) -> int:
     all_variants = variants()
     names = list(all_variants)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     base = git("merge-base", args.base, args.head)
     changed = [l for l in git("diff", "--name-only", f"{base}..{args.head}").splitlines() if l]
     covered = covered_files(args.coverage_dir)
