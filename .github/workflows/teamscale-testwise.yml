@@ -1,0 +1,61 @@
+name: Teamscale Testwise Coverage
+
+# Per-test coverage for Teamscale's Test Impact Analysis: every CTest test of every variant runs
+# on its own and its covered lines are recorded (.github/teamscale/testwise.py). The artifact
+# 'teamscale-testwise' (one TESTWISE_COVERAGE JSON per variant) is downloaded by the Teamscale
+# host, which polls this repository; nothing is pushed to Teamscale from here.
+
+on:
+    push:
+        branches: [develop]
+    pull_request:
+        branches: [develop]
+    workflow_dispatch:
+
+jobs:
+    testwise:
+        name: Testwise Coverage (Linux)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 45
+
+        steps:
+            - name: Checkout Code
+              uses: actions/checkout@v6
+              with:
+                  fetch-depth: 0
+
+            - name: Provision via bootstrap scripts
+              run: |
+                  sudo ./bootstrap_ubuntu.sh
+                  ./bootstrap_python.sh
+                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+            - name: Install Dependencies
+              run: ./build.sh --install
+
+            - name: Build and Run Each Test on Its Own
+              shell: bash
+              run: |
+                  source build/env_setup.sh
+                  failed=0
+                  for v in $(find variants -name config.cmake -printf '%h\n' | sed 's|^variants/||' | sort); do
+                      echo "::group::$v"
+                      if ./build.sh --build --build-kit test --variant "$v" --target all; then
+                          python .github/teamscale/testwise.py --variant "$v" \
+                              --build-dir "build/$v/test/Debug" \
+                              --output "build/teamscale/testwise-${v//\//-}.json" || failed=1
+                      else
+                          echo "::error::test build of $v failed"; failed=1
+                      fi
+                      echo "::endgroup::"
+                  done
+                  exit $failed
+
+            - name: Deploy Testwise Coverage
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: teamscale-testwise
+                  retention-days: 90
+                  path: build/teamscale/testwise-*.json
+                  if-no-files-found: error
