@@ -27,6 +27,7 @@ exclude_patterns = [
     ".venv",
     ".git",
     "**/test_results.rst",  # We renamed this file, but nobody deletes it.
+    "doc/teamscale-integration.md",  # read on GitHub (```mermaid fences, not MyST {mermaid})
 ]
 
 # configuration of built-in stuff ###########################################
