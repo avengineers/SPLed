@@ -11,3 +11,7 @@ spl_add_component(components/keyboard_interface)
 spl_add_component(components/main_control_knob)
 spl_add_component(components/brightness_controller)
 spl_add_component(components/auto_off)
+
+if(BUILD_KIT STREQUAL test)
+    spl_add_component(test/sil)
+endif()

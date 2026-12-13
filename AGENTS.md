@@ -164,6 +164,7 @@ product line uses them like this:
 | Design | `components/<name>/doc/index.md` | `SWDD_<ABBR>-<n>` | `:refines:` `SWARCH_001` **and** the requirements the spec refines |
 | Implementation | `.. impl::` block in the doc comment of the function | `SWIMPL_<ABBR>-<n>` | `:implements:` its design specs, and `:fulfills:` a requirement the function realizes directly |
 | Test | `.. test::` block in the doc comment of the test case | `TS_<ABBR>-<n>` | `:tests:` its design specs |
+| SIL test | `{test}` block in `test/sil/doc/index.md`, one per scenario in `test/sil/scenarios/` | `TS_SIL-<n>` | `:verifies:` the requirements |
 
 `<ABBR>` is the component abbreviation. It is the same in all three id kinds: `LC` for
 `light_controller`, `PSP` for `power_signal_processing`.
@@ -176,7 +177,8 @@ rules are sphinx-needs schema rules in `conf.py` (`needs_schema_definitions`); t
 by [sphinx-needs-trace](https://github.com/yanga-project/sphinx-needs-trace):
 
 - `test-results-required` (violation): a test spec has at least one test result.
-- `test-traces-to-spec` (violation): a test spec tests at least one spec, and only specs.
+- `test-traces-to-spec` (violation): a unit test spec tests at least one spec, and only specs.
+- `sil-test-traces-to-req` (violation): a SIL test spec verifies at least one requirement, and only requirements.
 - `impl-traces-to-spec` (violation): an implementation implements at least one spec, and only specs.
 - `spec-is-tested` (warning): a spec is tested by at least one test spec.
 - `spec-is-implemented` (warning): a spec is implemented by at least one implementation.

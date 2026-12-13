@@ -65,6 +65,10 @@ include_patterns = SplSphinx.get_default_html_context()["build_config"].get("inc
 SPEC = {"local": {"properties": {"type": {"const": "spec"}}}}
 TEST = {"local": {"properties": {"type": {"const": "test"}}}}
 IMPL = {"local": {"properties": {"type": {"const": "impl"}}}}
+REQ = {"local": {"properties": {"type": {"const": "req"}}}}
+# A unit test spec tests design specs. A SIL test spec (test/sil) verifies requirements instead.
+UNIT_TEST_SPEC = {"properties": {"type": {"const": "test"}, "verifies": {"maxItems": 0}}}
+SIL_TEST_SPEC = {"properties": {"type": {"const": "test"}, "verifies": {"minItems": 1}}, "required": ["verifies"]}
 
 needs_schema_definitions = {
     "schemas": [
@@ -76,8 +80,13 @@ needs_schema_definitions = {
         },
         {
             "id": "test-traces-to-spec",
-            "select": {"properties": {"type": {"const": "test"}}},
+            "select": UNIT_TEST_SPEC,
             "validate": {"network": {"tests": {"items": SPEC, "contains": SPEC, "minContains": 1}}},
+        },
+        {
+            "id": "sil-test-traces-to-req",
+            "select": SIL_TEST_SPEC,
+            "validate": {"network": {"verifies": {"items": REQ, "contains": REQ, "minContains": 1}}},
         },
         {
             "id": "impl-traces-to-spec",

@@ -27,7 +27,7 @@ class Test_Sleep:
         "BRIGHTNESS_ADJUSTMENT_AUTOMATIC": False,
         "AUTO_OFF": True,
     }
-    # Components in variants/Sleep/parts.cmake that have doc/index.md.
+    # Components in variants/Sleep/parts.cmake (test kit adds test/sil) that have doc/index.md.
     documented_components: list[str] = [
         "components/auto_off",
         "components/brightness_controller",
@@ -35,6 +35,7 @@ class Test_Sleep:
         "components/main_control_knob",
         "components/power_button",
         "components/power_signal_processing",
+        "test/sil",
     ]
 
     @pytest.fixture(scope="class")
