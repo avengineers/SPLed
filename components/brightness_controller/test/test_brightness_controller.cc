@@ -24,7 +24,7 @@ extern "C"
  * @rst
  * .. test:: brightness_controller.test_brightness_ramp
  *    :id: TS_BC-002
- *    :tests: SWDD_BC-100, SWDD_BC-102
+ *    :tests: SWDD_BC-100, SWDD_BC-102, SWDD_BC-301, SWDD_BC-302, SWDD_BC-303
  * @endrst
  */
 TEST(brightness_controller, test_brightness_ramp)
@@ -68,7 +68,7 @@ TEST(brightness_controller, test_brightness_ramp)
  * @rst
  * .. test:: brightness_controller.test_brightness_controller_auto
  *    :id: TS_BC-003
- *    :tests: SWDD_BC-200, SWDD_BC-202, SWDD_BC-203
+ *    :tests: SWDD_BC-200, SWDD_BC-202, SWDD_BC-203, SWDD_BC-300
  * @endrst
  */
 TEST(brightness_controller, test_brightness_controller_auto)

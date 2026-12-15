@@ -6,14 +6,14 @@ authors = [{ name = "Avengineers" }]
 requires-python = "<3.14,>=3.13"
 
 dependencies = [
-    "spl-core>=10.1.2,<11",
+    "spl-core>=10.2.0,<11",
     "pypeline-runner>=1.40.2,<2",
     "pytest>=8,<9",
     "myst-parser>=4.0,<6",
     "pypeline-semantic-release>=0,<1",
     "poks>=0.9.4,<1",
     "object-deps-report>=0,<1",
-    "clanguru>=0,<1",
+    "clanguru>=0.27.0,<1",
     "sphinx-needs-trace>=0.1,<1",
 ]
 

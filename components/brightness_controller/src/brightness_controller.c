@@ -7,9 +7,6 @@
 
 #ifdef CONFIG_BRIGHTNESS_ADJUSTMENT_AUTOMATIC
 
-/** @brief Calculate the number of ticks for the brightness adjustment period. */
-#define BRIGHTNESS_PERIOD_TICKS ((uint32_t)((CONFIG_BRIGHTNESS_ADJUSTMENT_PERIOD * 1000) / CONFIG_OS_TASK_PERIOD))
-
 /**
  * @rst
  * .. impl:: Periodic Brightness Adjustment
@@ -21,8 +18,9 @@
 SPLE_TESTABLE_STATIC brightness_t periodicBrightnessAdjustment(BrightnessAdjustmentData *const data)
 {
     brightness_t brightnessValue = 0;
+    const BrightnessRampPhase phase = (data->ticksCounter < data->halfPeriod) ? BRIGHTNESS_RAMP_UP : BRIGHTNESS_RAMP_DOWN;
 
-    if (data->ticksCounter < data->halfPeriod)
+    if (phase == BRIGHTNESS_RAMP_UP)
     {
         // Ramp up linearly from min to max
         brightnessValue = (brightness_t)(data->minBrightness + ((((uint32_t)data->maxBrightness - (uint32_t)data->minBrightness) * data->ticksCounter) / data->halfPeriod));
