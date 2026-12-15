@@ -60,3 +60,32 @@ The Brightness Controller is use the RTE interface `RteSetBrightnessValue()` to 
 The Brightness Controller is use the RTE interface `RteSetBrightnessAdjustmentCounter()` to set the brightness adjustment counter.
 ```
 :::
+
+:::{if} var.features.BRIGHTNESS_ADJUSTMENT_AUTOMATIC
+
+## Data Types
+
+```{spec} Adjustment Period in Ticks
+:id: SWDD_BC-300
+:refines: SWARCH_001, REQ_48
+The configured adjustment period in seconds is converted once into a number of OS task ticks, the macro `BRIGHTNESS_PERIOD_TICKS`.
+```
+
+```{spec} Tick Count Type
+:id: SWDD_BC-301
+:refines: SWARCH_001, REQ_48
+The automatic brightness adjustment counts time in OS task ticks, with the type `BrightnessTicks`.
+```
+
+```{spec} Ramp Phase
+:id: SWDD_BC-302
+:refines: SWARCH_001, REQ_48
+In the first half of the period the brightness ramps up, in the second half it ramps down. The enum `BrightnessRampPhase` names the two phases.
+```
+
+```{spec} Adjustment State
+:id: SWDD_BC-303
+:refines: SWARCH_001, REQ_48
+The state of the automatic brightness adjustment (tick counter, period, half period, maximum and minimum brightness) is held in the struct `BrightnessAdjustmentData`.
+```
+:::

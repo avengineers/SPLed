@@ -162,7 +162,7 @@ product line uses them like this:
 | Requirement | `doc/sw_requirements/index.md`, imported from the DOORS export in `doc/ubconnect/` | `REQ_<n>` | — |
 | Architecture | `doc/software_architecture/index.md` | `SWARCH_001` | `:realizes:` the requirements |
 | Design | `components/<name>/doc/index.md` | `SWDD_<ABBR>-<n>` | `:refines:` `SWARCH_001` **and** the requirements the spec refines |
-| Implementation | `.. impl::` block in the doc comment of the function | `SWIMPL_<ABBR>-<n>` | `:implements:` its design specs, and `:fulfills:` a requirement the function realizes directly |
+| Implementation | `.. impl::` block in the doc comment of the function, or of the macro, typedef, enum or struct in a header | `SWIMPL_<ABBR>-<n>` | `:implements:` its design specs, and `:fulfills:` a requirement the function realizes directly |
 | Test | `.. test::` block in the doc comment of the test case | `TS_<ABBR>-<n>` | `:tests:` its design specs |
 
 `<ABBR>` is the component abbreviation. It is the same in all three id kinds: `LC` for
@@ -211,6 +211,10 @@ that is compiled in every variant claims the requirement for every variant.
   have no `:refines:`, because the flight controller is not part of the SPLED product.
 - `components/light_controller` shows the link from spec to requirement, including specs that
   only some variants select.
+- `components/brightness_controller` traces specs to declarations in its header: it adds
+  `src/brightness_controller.h` with `spl_add_source`, and puts an `.. impl::` block above a macro,
+  a typedef, an enum and a struct. The source docs show the header top to bottom. An `.. impl::`
+  block in an `#if` branch the variant does not compile stays plain code and creates no trace item.
 
 ### Design documents are built, not just written
 
