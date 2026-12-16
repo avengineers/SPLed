@@ -10,6 +10,4 @@ spl_add_component(components/console_interface)
 spl_add_component(components/keyboard_interface)
 spl_add_component(components/main_control_knob)
 
-if(BUILD_KIT STREQUAL test)
-    spl_add_component(test/spled_integration)
-endif()
+spl_add_integration(test/spled_integration)

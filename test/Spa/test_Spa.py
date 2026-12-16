@@ -143,4 +143,5 @@ class Test_Spa:
             variant=self.variant,
             features=self.features,
             documented_components=self.documented_components,
+            documented_integrations=[],
         )

@@ -9,7 +9,7 @@ Tests use a **two-dimensional marker strategy** combining *type markers* (WHAT t
 and *gate markers* (WHEN to test):
 
 - **Type markers** describe what kind of test it is:
-  `build_debug`, `build_release`, `unittests`, `reports`, `static_analysis`, `sca_options_file`, `sca_timeout`
+  `build_debug`, `build_release`, `unittests`, `integration_tests`, `reports`, `static_analysis`, `sca_options_file`, `sca_timeout`
 
 - **Gate markers** describe when the test should run in CI:
   `gate_develop_pr`, `gate_develop_push`, `gate_develop_nightly`, `gate_release_pr`, `gate_release`
@@ -39,6 +39,7 @@ assignments. The Base/Dev variant has a reduced test set as noted.
 | test_build (Debug) | `build_debug` | ✅ | ✅ | ✅ | ✅ | ✅ |
 | test_build (Release) | `build_release` | | | | ✅ | ✅ |
 | test_unittests | `unittests` | | | | | |
+| test_integration_tests (Disco only) | `integration_tests` | | | | | |
 | test_reports | `reports` | ✅ | ✅ | ✅ | ✅ | ✅ |
 | test_static_analysis | `static_analysis` | | | ✅ | | |
 | test_sca_options_file | `sca_options_file` | | | | | |

@@ -1,7 +1,10 @@
-# Requirements Traceability Matrix
+# Verification Results
 
-```{needtable}
-:filter: type == 'req' and content
-:columns: id, title, is refined by, is fulfilled by
-:style: table
+```{toctree}
+:maxdepth: 1
+
+tests
+code_coverage
+traceability_matrix
+traceability_report
 ```

@@ -164,11 +164,12 @@ product line uses them like this:
 | Design | `components/<name>/doc/index.md` | `SWDD_<ABBR>-<n>` | `:refines:` `SWARCH_001` **and** the requirements the spec refines |
 | Implementation | `.. impl::` block in the doc comment of the function, or of the macro, typedef, enum or struct in a header | `SWIMPL_<ABBR>-<n>` | `:implements:` its design specs, and `:fulfills:` a requirement the function realizes directly |
 | Test | `.. test::` block in the doc comment of the test case | `TS_<ABBR>-<n>` | `:tests:` its design specs |
+| Integration test | `.. test::` block in the doc comment of the test case in `test/<name>/` | `TS_INT-<n>` | `:verifies:` the requirements |
 
 `<ABBR>` is the component abbreviation. It is the same in all three id kinds: `LC` for
 `light_controller`, `PSP` for `power_signal_processing`.
 
-The traceability matrix in `doc/results/index.md` lists every requirement with its
+The traceability matrix in `doc/results/traceability_matrix.md` lists every requirement with its
 *is refined by* and *is fulfilled by* links, per variant.
 
 The Traceability Report in `doc/results/traceability_report.md` checks the chain, per variant. The
@@ -176,7 +177,8 @@ rules are sphinx-needs schema rules in `conf.py` (`needs_schema_definitions`); t
 by [sphinx-needs-trace](https://github.com/yanga-project/sphinx-needs-trace):
 
 - `test-results-required` (violation): a test spec has at least one test result.
-- `test-traces-to-spec` (violation): a test spec tests at least one spec, and only specs.
+- `test-traces-to-spec` (violation): a test spec tests at least one spec, and only specs. It does not apply to `TS_INT-` test specs.
+- `integration-test-verifies-requirement` (violation): a `TS_INT-` test spec verifies at least one requirement, and only requirements.
 - `impl-traces-to-spec` (violation): an implementation implements at least one spec, and only specs.
 - `spec-is-tested` (warning): a spec is tested by at least one test spec.
 - `spec-is-implemented` (warning): a spec is implemented by at least one implementation.
@@ -203,6 +205,20 @@ link to fill the matrix.
 
 Put `:fulfills:` only on a function that exists only where the requirement applies. A function
 that is compiled in every variant claims the requirement for every variant.
+
+### Integrations
+
+An integration is a set of components built and tested together. How to declare one and what the
+`unittests`, `integration_tests` and `reports` targets run is described by spl-core:
+[How to Start Working on an Integration](https://spl-core.readthedocs.io/en/latest/getting_started/start_new_integration.html)
+and [CMake Targets](https://spl-core.readthedocs.io/en/latest/reference/targets.html).
+The example in this product line is `test/spled_integration`, selected in `variants/Disco/parts.cmake`.
+
+Every integration lives in its own folder `test/<name>/`. The chapter "Integrations" finds their pages
+with one glob, `test_*_index`, as the chapter "Components" finds the component pages with `components_*_index`.
+
+Every variant has the chapter "Integrations"; in a variant without integrations the glob matches no page,
+so the chapter lists none. Every variant has the chapter "Verification Results".
 
 ### Reference components
 
@@ -247,7 +263,7 @@ with the test kit, through the git-ignored `ubproject.variants.toml`. A prod con
 
 1. **No direct CMake invocation**: Always use `build.ps1` wrapper (handles variant selection, environment, Poetry, etc.)
 2. **Component isolation**: Each component has own CMakeLists.txt, must declare all dependencies explicitly
-3. **Test location**: Python integration tests in `test/<VariantName>/`, C++ unit tests in `components/*/test/`
+3. **Test location**: Python integration tests in `test/<VariantName>/`, C++ unit tests in `components/*/test/`, spl-core integrations (C++ GoogleTest) in `test/<name>/`
 4. **Dependency management**: Python deps via Poetry (`pyproject.toml`), C/C++ external deps fetched by CMake FetchContent
 
 ## Common Integration Points

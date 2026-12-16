@@ -139,4 +139,5 @@ class Test_Sleep:
             variant=self.variant,
             features=self.features,
             documented_components=self.documented_components,
+            documented_integrations=[],
         )

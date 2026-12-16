@@ -26,7 +26,6 @@ exclude_patterns = [
     "build/deps",
     ".venv",
     ".git",
-    "**/test_results.rst",  # We renamed this file, but nobody deletes it.
 ]
 
 # configuration of built-in stuff ###########################################
@@ -64,6 +63,9 @@ include_patterns = SplSphinx.get_default_html_context()["build_config"].get("inc
 SPEC = {"local": {"properties": {"type": {"const": "spec"}}}}
 TEST = {"local": {"properties": {"type": {"const": "test"}}}}
 IMPL = {"local": {"properties": {"type": {"const": "impl"}}}}
+# sphinx-needs schemas have no "not" and no look-ahead: this pattern matches every id that does not start with "TS_INT-".
+NOT_INTEGRATION_TEST = "^([^T]|T[^S]|TS[^_]|TS_[^I]|TS_I[^N]|TS_IN[^T]|TS_INT[^-])"
+REQ = {"local": {"properties": {"type": {"const": "req"}}}}
 
 needs_schema_definitions = {
     "schemas": [
@@ -75,8 +77,14 @@ needs_schema_definitions = {
         },
         {
             "id": "test-traces-to-spec",
-            "select": {"properties": {"type": {"const": "test"}}},
+            "select": {"properties": {"type": {"const": "test"}, "id": {"pattern": NOT_INTEGRATION_TEST}}},
             "validate": {"network": {"tests": {"items": SPEC, "contains": SPEC, "minContains": 1}}},
+        },
+        {
+            # An integration test verifies requirements; it has no design spec of its own.
+            "id": "integration-test-verifies-requirement",
+            "select": {"properties": {"type": {"const": "test"}, "id": {"pattern": "^TS_INT-"}}},
+            "validate": {"network": {"verifies": {"items": REQ, "contains": REQ, "minContains": 1}}},
         },
         {
             "id": "impl-traces-to-spec",

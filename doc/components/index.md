@@ -5,7 +5,7 @@
 :maxdepth: 2
 :glob:
 
-/build/**/reports/*_index
+/build/**/reports/components_*_index
 ```
 ::::
 
@@ -14,6 +14,6 @@
 :maxdepth: 2
 :glob:
 
-/**/doc/index
+/components/**/doc/index
 ```
 ::::
