@@ -77,6 +77,7 @@ jobs:
                   check_name: "Test Results (Windows)"
 
             - name: Deploy Artifacts
+              if: always()
               uses: actions/upload-artifact@v4
               with:
                   name: artifacts_windows
@@ -124,6 +125,7 @@ jobs:
                   check_name: "Test Results (Linux)"
 
             - name: Deploy Artifacts
+              if: always()
               uses: actions/upload-artifact@v4
               with:
                   name: artifacts_linux
@@ -167,6 +169,7 @@ jobs:
                   check_name: "Test Results (DevContainer)"
 
             - name: Deploy Artifacts
+              if: always()
               uses: actions/upload-artifact@v4
               with:
                   name: artifacts_devcon
