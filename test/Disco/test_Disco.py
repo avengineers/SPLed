@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from typing import Generator
 
@@ -6,6 +7,8 @@ from spl_core.test_utils.spl_build import SplBuild
 from spl_core.test_utils.artifacts_archiver import ArtifactsArchiver
 
 from report_checks import built_component_pages, check_variant_report, linked_component_pages
+
+ADD_SOURCE_CALL = re.compile(r"\bspl_add_source\s*\(")
 
 
 class Test_Disco:
@@ -25,14 +28,17 @@ class Test_Disco:
         "BRIGHTNESS_ADJUSTMENT_AUTOMATIC": False,
         "AUTO_OFF": False,
     }
-    # Components in variants/Disco/parts.cmake (test kit adds test/spled_integration) that have doc/index.md.
+    # Integrations declared in variants/Disco/parts.cmake (test kit).
+    integrations: list[str] = ["test/spled_integration"]
+    # Components in variants/Disco/parts.cmake that have doc/index.md.
     documented_components: list[str] = [
         "components/light_controller",
         "components/main_control_knob",
         "components/power_button",
         "components/power_signal_processing",
-        "test/spled_integration",
     ]
+    # Integrations that have doc/index.md.
+    documented_integrations: list[str] = ["test/spled_integration"]
 
     @pytest.fixture(scope="class")
     def archiver(self) -> Generator[ArtifactsArchiver, None, None]:
@@ -100,6 +106,29 @@ class Test_Disco:
         for artifact in artifacts:
             assert artifact.exists(), f"Artifact {artifact} does not exist"
 
+    @pytest.mark.integration_tests
+    def test_integration_tests(self):
+        # Arrange
+        spl_build: SplBuild = SplBuild(
+            variant=self.variant,
+            build_kit="test",
+            build_type="Debug",
+            target="integration_tests",
+        )
+
+        # Act
+        result = spl_build.execute()
+
+        # Assert
+        assert result == 0, "Building integration_tests failed"
+        for integration in self.integrations:
+            cmake_lists = (Path(integration) / "CMakeLists.txt").read_text(encoding="utf-8")
+            assert not ADD_SOURCE_CALL.search(cmake_lists), f"{integration} adds source files instead of components"
+        artifacts = spl_build.get_components_artifacts(self.integrations)
+        assert artifacts, "No integration artifacts found"
+        for artifact in artifacts:
+            assert artifact.exists(), f"Artifact {artifact} does not exist"
+
     @pytest.mark.reports
     @pytest.mark.gate_develop_pr
     @pytest.mark.gate_develop_push
@@ -118,6 +147,9 @@ class Test_Disco:
         for component in self.components:
             artifacts_to_be_archived.append(spl_build.build_dir / component / "junit.xml")
             artifacts_to_be_archived.append(spl_build.build_dir / component / "coverage.json")
+        for integration in self.integrations:
+            artifacts_to_be_archived.append(spl_build.build_dir / integration / "junit.xml")
+            artifacts_to_be_archived.append(spl_build.build_dir / integration / "coverage.json")
         # add variant-level reports
         artifacts_to_be_archived.append(spl_build.build_dir / "variant-coverage.json")
         artifacts_to_be_archived.append(spl_build.build_dir / "variant-junit.xml")
@@ -128,7 +160,7 @@ class Test_Disco:
 
         # Assert
         assert result == 0, "Building reports failed"
-        expected_artifacts = spl_build.get_components_artifacts(self.components) + artifacts_to_be_archived
+        expected_artifacts = spl_build.get_components_artifacts(self.components + self.integrations) + artifacts_to_be_archived
         for artifact in expected_artifacts:
             assert artifact.exists(), f"Artifact {artifact} does not exist"
         check_variant_report(
@@ -136,6 +168,7 @@ class Test_Disco:
             variant=self.variant,
             features=self.features,
             documented_components=self.documented_components,
+            documented_integrations=self.documented_integrations,
         )
 
     @pytest.mark.reports
@@ -161,4 +194,6 @@ class Test_Disco:
         assert result == 0, "Building docs failed"
         components_index = (html_dir / "doc/components/index.html").read_text(encoding="utf-8")
         assert linked_component_pages(components_index) == set(self.documented_components)
-        assert built_component_pages(html_dir) == set(self.documented_components)
+        integrations_index = (html_dir / "doc/integrations/index.html").read_text(encoding="utf-8")
+        assert linked_component_pages(integrations_index) == set(self.documented_integrations)
+        assert built_component_pages(html_dir) == set(self.documented_components) | set(self.documented_integrations)

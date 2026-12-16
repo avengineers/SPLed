@@ -3779,14 +3779,14 @@ test = ["pytest"]
 
 [[package]]
 name = "spl-core"
-version = "10.2.0"
+version = "10.3.0"
 description = "Software Product Line Support for CMake"
 optional = false
 python-versions = "<3.14,>=3.11"
 groups = ["main"]
 files = [
-    {file = "spl_core-10.2.0-py3-none-any.whl", hash = "sha256:c7cd40427f8e71af44cadf801ecef15cf4a538e08e093f6a7e6823207383e8c4"},
-    {file = "spl_core-10.2.0.tar.gz", hash = "sha256:876979dd2a057e04e958155a85a60e4e3ee5a134de282da1b8bde419c103e222"},
+    {file = "spl_core-10.3.0-py3-none-any.whl", hash = "sha256:c6eb50523ceca5b8731989534d9e245be1c08a33e078f58c3ca280a17dc4977e"},
+    {file = "spl_core-10.3.0.tar.gz", hash = "sha256:bd21845e911a11ad8a93a798a03513da3688c9fd8984a1bb2f28f0c1597e84e7"},
 ]
 
 [package.dependencies]
@@ -4309,4 +4309,4 @@ cffi = ["cffi (>=1.17,<2.0) ; platform_python_implementation != \"PyPy\" and pyt
 [metadata]
 lock-version = "2.1"
 python-versions = "<3.14,>=3.13"
-content-hash = "d3af79129e7491b38b9de2f5431ee5766b78fd5e5fcca9d9796924b25b147cb5"
+content-hash = "92ede15590ddff0bfeecd92382232c6e310601d84cd72f7b4ae085312ccf6719"

@@ -98,4 +98,5 @@ class Test_Base__Dev:
             variant=self.variant,
             features=self.features,
             documented_components=self.documented_components,
+            documented_integrations=[],
         )

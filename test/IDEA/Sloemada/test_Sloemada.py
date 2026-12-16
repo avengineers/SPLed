@@ -139,4 +139,5 @@ class Test_IDEA__Sloemada:
             variant=self.variant,
             features=self.features,
             documented_components=self.documented_components,
+            documented_integrations=[],
         )

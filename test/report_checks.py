@@ -5,6 +5,7 @@ The caller passes the expected values, read from the variant's `config.txt` and
 the checks look only at the rendered HTML.
 """
 
+import posixpath
 import re
 from pathlib import Path
 
@@ -50,6 +51,10 @@ MERMAID_BLOCK = re.compile(r'<pre\s+class="mermaid">(.*?)</pre>', re.DOTALL)
 COMPONENT_PAGE_LINK = re.compile(r'href="(?:\.\./)*([^"#]+)/doc/index\.html')
 RAW_TAG = re.compile(r"\{%\s*(?:end)?raw\s*%\}")
 ARTICLE_BODY = re.compile(r'<article class="bd-article">(.*?)</article>', re.DOTALL)
+TOCTREE_ENTRY = re.compile(r'class="toctree-l1"><a[^>]*href="([^"#]+)"[^>]*>(.*?)</a>', re.DOTALL)
+FIRST_HEADING = re.compile(r"<h1>(.*?)</h1>", re.DOTALL)
+TAG = re.compile(r"<[^>]+>")
+INTEGRATION_TEST_ID = re.compile(r"TS_INT-\d+")
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -70,8 +75,9 @@ def built_component_pages(html_dir: Path) -> set[str]:
 
 
 def linked_component_pages(page_html: str) -> set[str]:
-    """The components whose `<path>/doc/index.html` design page a page links."""
-    return {path for path in COMPONENT_PAGE_LINK.findall(page_html) if not path.startswith("..")}
+    """The components whose `<path>/doc/index.html` design page the article body links, not the prev/next navigation."""
+    article = ARTICLE_BODY.search(page_html)
+    return {path for path in COMPONENT_PAGE_LINK.findall(article.group(1) if article else page_html) if not path.startswith("..")}
 
 
 def rendered_pages(html_dir: Path) -> dict[Path, str]:
@@ -88,9 +94,11 @@ def check_variant_report(
     variant: str,
     features: dict[str, bool],
     documented_components: list[str],
+    documented_integrations: list[str],
 ) -> None:
     html_dir = Path(build_dir) / "reports" / "html"
     documented = set(documented_components)
+    integrations = set(documented_integrations)
     problems: list[str] = []
 
     # The header names the variant, and only the variant; the timestamp is gone.
@@ -101,12 +109,45 @@ def check_variant_report(
     if "Timestamp" in index_html:
         problems.append("index.html: still shows a Timestamp")
 
-    # The article body links the variant's own coverage report exactly once.
-    coverage_href = (Path(build_dir).resolve().relative_to(REPO_ROOT) / "reports" / "coverage.html").as_posix()
+    # The root page links the integrations chapter in every variant.
     article = ARTICLE_BODY.search(index_html)
-    coverage_links = article.group(1).count(f'href="{coverage_href}"') if article else 0
-    if coverage_links != 1:
-        problems.append(f"index.html: expected one link to {coverage_href} in the article body, found {coverage_links}")
+    root_article = article.group(1) if article else ""
+    if 'href="doc/integrations/index.html"' not in root_article:
+        problems.append("index.html: no link to doc/integrations/index.html in the article body")
+
+    # The root page links the chapter "Verification Results". In every variant it lists Test Results, Code Coverage and the
+    # two traceability pages; Test Results and Code Coverage each list All Components, All Integrations and Overall.
+    if 'href="doc/results/index.html"' not in root_article:
+        problems.append("index.html: no link to doc/results/index.html in the article body")
+    reports = (Path(build_dir).resolve().relative_to(REPO_ROOT) / "reports").as_posix()
+    views = ("All Components", "All Integrations", "Overall")
+    expected_entries = {
+        "index": [
+            ("doc/results/tests.html", "Test Results"),
+            ("doc/results/code_coverage.html", "Code Coverage"),
+            ("doc/results/traceability_matrix.html", "Requirements Traceability Matrix"),
+            ("doc/results/traceability_report.html", "Traceability Report"),
+        ],
+        "tests": list(zip([f"{reports}/{page}.html" for page in ("components_test_results", "integrations_test_results", "test_results")], views)),
+        "code_coverage": list(zip([f"{reports}/{page}.html" for page in ("components_coverage", "integrations_coverage", "overall_coverage")], views)),
+    }
+    for page, expected in expected_entries.items():
+        page_file = html_dir / "doc" / "results" / f"{page}.html"
+        if not page_file.is_file():
+            problems.append(f"doc/results/{page}.html: not built")
+            continue
+        page_html = page_file.read_text(encoding="utf-8")
+        if page == "index":
+            title = FIRST_HEADING.search(page_html)
+            if not title or TAG.sub("", title.group(1)).strip().rstrip("#\u00b6").strip() != "Verification Results":
+                problems.append("doc/results/index.html: the title is not 'Verification Results'")
+        page_article = ARTICLE_BODY.search(page_html)
+        entries = [
+            (posixpath.normpath(posixpath.join("doc/results", href)), TAG.sub("", entry_title).strip())
+            for href, entry_title in TOCTREE_ENTRY.findall(page_article.group(1) if page_article else "")
+        ]
+        if entries != expected:
+            problems.append(f"doc/results/{page}.html: toctree entries differ: expected {expected}, found {entries}")
 
     # The components index links exactly one wrapper page per documented component.
     components_index = (html_dir / "doc" / "components" / "index.html").read_text(encoding="utf-8")
@@ -118,11 +159,34 @@ def check_variant_report(
             f"missing {sorted(expected_wrappers - linked)}, unexpected {sorted(linked - expected_wrappers)}"
         )
 
-    # No other component's design page is built.
+    # The integrations index links exactly one wrapper page per documented integration, none in a variant without integrations.
+    integrations_page = html_dir / "doc" / "integrations" / "index.html"
+    if integrations_page.is_file():
+        linked = set(WRAPPER_LINK.findall(integrations_page.read_text(encoding="utf-8")))
+        expected_wrappers = {wrapper_page_name(integration) for integration in integrations}
+        if linked != expected_wrappers:
+            problems.append(
+                "doc/integrations/index.html: wrapper pages differ: "
+                f"missing {sorted(expected_wrappers - linked)}, unexpected {sorted(linked - expected_wrappers)}"
+            )
+    else:
+        problems.append("doc/integrations/index.html: not built")
+
+    # Each integration has its test spec with at least one test spec id, its test results and its coverage.
+    for integration in sorted(integrations):
+        report_dir = html_dir / Path(build_dir).resolve().relative_to(REPO_ROOT) / integration / "reports"
+        for page in ("unit_test_spec", "unit_test_results", "coverage"):
+            if not (report_dir / f"{page}.html").is_file():
+                problems.append(f"{integration}: report page {page}.html not built")
+        spec_page = report_dir / "unit_test_spec.html"
+        if spec_page.is_file() and not TEST_ID.search(spec_page.read_text(encoding="utf-8")):
+            problems.append(f"{integration}: the test spec page holds no test spec id")
+
+    # No other component's or integration's design page is built.
     built = built_component_pages(html_dir)
-    if built != documented:
+    if built != documented | integrations:
         problems.append(
-            f"component design pages differ: missing {sorted(documented - built)}, unexpected {sorted(built - documented)}"
+            f"design pages differ: missing {sorted((documented | integrations) - built)}, unexpected {sorted(built - (documented | integrations))}"
         )
 
     # A feature-guarded spec is in the report exactly when its feature is on.
@@ -164,6 +228,26 @@ def check_variant_report(
     traceability = html_dir / "doc" / "results" / "traceability_report.html"
     if not traceability.exists() or "rules were not checked" in traceability.read_text(encoding="utf-8"):
         problems.append("doc/results/traceability_report.html: the traceability rules were not checked")
+    elif integrations:
+        # No integration test spec has a finding, and each verifies a requirement.
+        found = sorted(set(INTEGRATION_TEST_ID.findall(traceability.read_text(encoding="utf-8"))))
+        if found:
+            problems.append(f"doc/results/traceability_report.html: findings for {found}")
+    integration_tests = sorted(test_id for test_id in test_ids if test_id.startswith("TS_INT-"))
+    if integrations and not integration_tests:
+        problems.append("no integration test spec TS_INT- in the report")
+    for integration_test in integration_tests:
+        found_needs = 0
+        for page, text in pages.items():
+            need = re.search(rf'<table class="need[^"]*"[^>]*id="{integration_test}">(.*?)</table>', text, re.DOTALL)
+            if need and page.name != "unit_test_spec.html":
+                found_needs += 1
+                verifies = need.group(1).split('class="verifies"', 1)[-1] if 'class="verifies"' in need.group(1) else ""
+                verified = re.split(r"<br|</div>|</tr>", verifies, maxsplit=1)[0]
+                if not re.search(r"REQ_\d+", verified) or "SWDD_" in verified:
+                    problems.append(f"{integration_test}: does not verify only requirements")
+        if not found_needs:
+            problems.append(f"{integration_test}: its need table, with the verifies links, is on no page")
     if not (html_dir / "trace_graph.html").exists():
         problems.append("trace_graph.html: not written")
 
