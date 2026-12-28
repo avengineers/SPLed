@@ -254,9 +254,13 @@ function Invoke-Self-Tests {
         $pytestArgs += $pytestExtraArgs
     }
 
-    # Finally run pytest and ignore return value. Content of test-report.xml will be evaluated by CI system.
+    # Finally run pytest. The script returns pytest's exit code. Whether to go on after failed
+    # tests is the pipeline's decision.
     $commandLine = "pytest " + ($pytestArgs -join " ")
     Invoke-CommandLine -CommandLine $commandLine -StopAtError $false
+    if ($global:LASTEXITCODE -ne 0) {
+        exit $global:LASTEXITCODE
+    }
 }
 
 function Remove-Path {
