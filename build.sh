@@ -213,15 +213,16 @@ run_selftests() {
         pytest_args+=("-m" "$MARKER")
     fi
 
-    # Do not abort the script on test failures; the JUnit report is evaluated by CI.
+    # The script returns pytest's exit code. Whether to go on after failed tests is the
+    # pipeline's decision.
     local python
     python="$(venv_python)"
     if [ -n "$python" ]; then
-        "$python" -m pytest "${pytest_args[@]}" || true
+        "$python" -m pytest "${pytest_args[@]}"
     elif command -v poetry &> /dev/null; then
-        poetry run pytest "${pytest_args[@]}" || true
+        poetry run pytest "${pytest_args[@]}"
     else
-        pytest "${pytest_args[@]}" || true
+        pytest "${pytest_args[@]}"
     fi
 
     echo "Self tests completed."
